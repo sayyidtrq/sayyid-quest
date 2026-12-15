@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sayyid Quest - style preview v1</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 0 40px; background: #241b2e; color: #f4ecd8;
+         font: 14px/1.45 system-ui, "Segoe UI", sans-serif; display: flex; flex-direction: column; align-items: center; }
+  h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: .04em; }
+  .sub { color: #c8c3bd; margin: 0 0 20px; font-size: 13px; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  #top, #bottom { width: 512px; height: 384px; }
+  .device { background: #1d4e6b; border-radius: 26px; padding: 18px 26px;
+            box-shadow: inset 0 3px 0 #4f8fd1, inset 0 -4px 0 #1a1423, 0 0 0 3px #1a1423, 0 22px 50px rgba(0,0,0,.55); }
+  .bezel { background: #1a1423; padding: 10px; border-radius: 10px; box-shadow: inset 0 0 0 2px #2c3e7a; }
+  .hinge { height: 30px; margin: 10px -26px; background: #2c3e7a; border-top: 3px solid #1a1423; border-bottom: 3px solid #1a1423;
+           display: flex; align-items: center; justify-content: space-between; padding: 0 30px; }
+  .hinge span { font: 700 11px/1 system-ui, sans-serif; letter-spacing: .3em; color: #5fe0e6; }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: #f08a3c; }
+  h2 { font-size: 14px; margin: 34px 0 10px; letter-spacing: .08em; text-transform: uppercase; color: #5fe0e6; }
+  .pal { display: grid; grid-template-columns: repeat(6, 150px); gap: 8px; }
+  .sw { display: flex; align-items: center; gap: 8px; background: #1a1423; border-radius: 6px; padding: 5px; }
+  .sw i { width: 34px; height: 34px; border-radius: 4px; flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
+  .sw b { display: block; font-size: 12px; }
+  .sw small { color: #8a8a99; font: 11px/1.2 ui-monospace, Consolas, monospace; }
+  #sheet { width: 768px; height: 168px; border-radius: 6px; }
+  .cap { color: #8a8a99; font-size: 12px; margin-top: 6px; }
+  #err { color: #fff; background: #d9442b; padding: 8px 12px; font: 13px monospace; display: none; white-space: pre; }
+</style>
+</head>
+<body>
+<div id="err"></div>
+<h1>SAYYID QUEST &mdash; style preview v1</h1>
+<p class="sub">native 256&times;384 (two 256&times;192 screens) &middot; 16&times;16 tiles &middot; shown at 2&times; nearest-neighbour</p>
+
+<div class="device">
+  <div class="bezel"><canvas id="top" width="256" height="192"></canvas></div>
+  <div class="hinge"><div class="led"></div><span>SAYYID QUEST</span><div class="led" style="background:#5fe0e6"></div></div>
+  <div class="bezel"><canvas id="bottom" width="256" height="192"></canvas></div>
+</div>
+
+<h2>Palette &mdash; "Sore di Depok" (29 colours)</h2>
+<div class="pal" id="pal"></div>
+
+<h2>Sprite &amp; tile sheet (3&times;)</h2>
+<canvas id="sheet" width="256" height="56"></canvas>
+<div class="cap">hero: stand / step A / step B (down) &middot; Edith: idle / blink &middot; NPC &middot; grass &times;3 &middot; paving block &middot; kawung UI tile &middot; menu icons &middot; cursor</div>
+
+<script>
+window.onerror = function (m, s, l, c) { var e = document.getElementById('err'); e.style.display = 'block'; e.textContent += 'JS error: ' + m + ' @' + l + ':' + c + '\n'; };
+</script>
+<script>
+
+// ---------- palette: [key, name, hex, role] ----------
+const PAL = [
+  ['0', 'Tinta',    '#1a1423', 'outline / darkest'],
+  ['k', 'Kopi',     '#3b2a2f', 'hair, wood outline'],
+  ['b', 'Bata',     '#7a3b2e', 'brick, roof shade'],
+  ['t', 'Genteng',  '#b5563a', 'roof tile, terracotta'],
+  ['r', 'Sambal',   '#d9442b', 'danger, flowers'],
+  ['o', 'Jeruk',    '#f08a3c', 'hero accent, cursor'],
+  ['y', 'Mangga',   '#f7c548', 'gold, light, coins'],
+  ['Y', 'Pisang',   '#fbe7a1', 'path light, glow'],
+  ['s', 'Sawo',     '#8c5a3c', 'wood, skin shade'],
+  ['S', 'Kulit',    '#c68a5e', 'skin, wood light'],
+  ['L', 'Langsat',  '#e8b98a', 'skin light'],
+  ['h', 'Hutan',    '#1f4d3a', 'foliage outline'],
+  ['d', 'Daun',     '#2f7a4a', 'foliage shade'],
+  ['p', 'Pandan',   '#5ba65a', 'grass base'],
+  ['g', 'Kangkung', '#9ccf6b', 'grass light'],
+  ['l', 'Laut',     '#1d4e6b', 'deep teal, denim'],
+  ['i', 'Indigo',   '#2c3e7a', 'batik indigo, UI frame'],
+  ['B', 'Langit',   '#4f8fd1', 'sky, hoodie'],
+  ['c', 'Holo',     '#5fe0e6', 'Edith, tech glow'],
+  ['C', 'Es',       '#c9f4f2', 'holo light, glass'],
+  ['m', 'Senja',    '#d4607a', 'bougainvillea, hijab'],
+  ['u', 'Ungu',     '#6b4a8f', 'dusk shade'],
+  ['a', 'Aspal',    '#4a4a58', 'asphalt, UI text 2'],
+  ['A', 'Abu',      '#8a8a99', 'concrete shade'],
+  ['e', 'Semen',    '#c8c3bd', 'concrete, text shadow'],
+  ['K', 'Kertas',   '#f4ecd8', 'paper, wall, text box'],
+  ['W', 'Putih',    '#fdfaf3', 'highlight'],
+  ['T', 'Tanah',    '#c9955e', 'path mortar, dirt'],
+  ['P', 'Pasir',    '#e2bf86', 'paving block'],
+];
+const IDX = {};
+PAL.forEach((p, i) => { IDX[p[0]] = i; });
+const RGB = PAL.map(p => [1, 3, 5].map(o => parseInt(p[2].slice(o, o + 2), 16)));
+// one-step-darker map, used for cast shadows so shadows stay inside the palette
+const DARK = { p: 'd', g: 'p', d: 'h', h: '0', P: 'T', Y: 'P', T: 's', s: 'b', K: 'e', e: 'A', A: 'a', W: 'K' };
+const DARKI = PAL.map(p => IDX[DARK[p[0]] || p[0]]);
+
+// ---------- indexed framebuffer ----------
+function FB(w, h) { this.w = w; this.h = h; this.d = new Uint8Array(w * h); }
+FB.prototype.put = function (x, y, c) {
+  if (c === '.' || x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+  this.d[y * this.w + x] = IDX[c];
+};
+FB.prototype.key = function (x, y) { return PAL[this.d[y * this.w + x]][0]; };
+FB.prototype.rect = function (x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.put(x + i, y + j, c); };
+FB.prototype.shade = function (x, y) {
+  if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+  const k = y * this.w + x; this.d[k] = DARKI[this.d[k]];
+};
+FB.prototype.shadow = function (cx, cy, rx, ry) {
+  for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++)
+    if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) this.shade(cx + x, cy + y);
+};
+FB.prototype.spr = function (rows, x, y, flip) {
+  rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++) this.put(x + (flip ? row.length - 1 - i : i), y + j, row[i]);
+  });
+};
+FB.prototype.blit = function (ctx) {
+  const img = ctx.createImageData(this.w, this.h);
+  for (let k = 0; k < this.d.length; k++) {
+    const c = RGB[this.d[k]];
+    img.data[k * 4] = c[0]; img.data[k * 4 + 1] = c[1]; img.data[k * 4 + 2] = c[2]; img.data[k * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+};
+function panel(fb, x, y, w, h, o, f) { // rect with 1px cut corners
+  fb.rect(x + 1, y, w - 2, 1, o); fb.rect(x + 1, y + h - 1, w - 2, 1, o);
+  fb.rect(x, y + 1, 1, h - 2, o); fb.rect(x + w - 1, y + 1, 1, h - 2, o);
+  if (f) fb.rect(x + 1, y + 1, w - 2, h - 2, f);
+}
+
+// ---------- 5x7 placeholder bitmap font (real game: monogram, CC0) ----------
+const FONT = {
+  A: '.###.|#...#|#...#|#####|#...#|#...#|#...#', B: '####.|#...#|#...#|####.|#...#|#...#|####.',
+  C: '.###.|#...#|#....|#....|#....|#...#|.###.', D: '####.|#...#|#...#|#...#|#...#|#...#|####.',
+  E: '#####|#....|#....|####.|#....|#....|#####', F: '#####|#....|#....|####.|#....|#....|#....',
+  G: '.###.|#...#|#....|#.###|#...#|#...#|.####', H: '#...#|#...#|#...#|#####|#...#|#...#|#...#',
+  I: '###|.#.|.#.|.#.|.#.|.#.|###',             J: '..###|...#.|...#.|...#.|#..#.|#..#.|.##..',
+  K: '#...#|#..#.|#.#..|##...|#.#..|#..#.|#...#', L: '#....|#....|#....|#....|#....|#....|#####',
+  M: '#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#', N: '#...#|##..#|#.#.#|#..##|#...#|#...#|#...#',
+  O: '.###.|#...#|#...#|#...#|#...#|#...#|.###.', P: '####.|#...#|#...#|####.|#....|#....|#....',
+  Q: '.###.|#...#|#...#|#...#|#.#.#|#..#.|.##.#', R: '####.|#...#|#...#|####.|#.#..|#..#.|#...#',
+  S: '.####|#....|#....|.###.|....#|....#|####.', T: '#####|..#..|..#..|..#..|..#..|..#..|..#..',
+  U: '#...#|#...#|#...#|#...#|#...#|#...#|.###.', V: '#...#|#...#|#...#|#...#|#...#|.#.#.|..#..',
+  W: '#...#|#...#|#...#|#.#.#|#.#.#|##.##|#...#', X: '#...#|#...#|.#.#.|..#..|.#.#.|#...#|#...#',
+  Y: '#...#|#...#|.#.#.|..#..|..#..|..#..|..#..', Z: '#####|....#|...#.|..#..|.#...|#....|#####',
+  a: '....|....|.##.|...#|.###|#..#|.###', b: '#...|#...|###.|#..#|#..#|#..#|###.',
+  c: '....|....|.##.|#...|#...|#...|.##.', d: '...#|...#|.###|#..#|#..#|#..#|.###',
+  e: '....|....|.##.|#..#|####|#...|.##.', f: '..##|.#..|###.|.#..|.#..|.#..|.#..',
+  g: '....|....|.###|#..#|#..#|#..#|.###|...#|.##.', h: '#...|#...|###.|#..#|#..#|#..#|#..#',
+  i: '#|.|#|#|#|#|#', j: '..#|...|.##|..#|..#|..#|..#|..#|##.',
+  k: '#...|#...|#..#|#.#.|##..|#.#.|#..#', l: '#.|#.|#.|#.|#.|#.|.#',
+  m: '.....|.....|####.|#.#.#|#.#.#|#.#.#|#.#.#', n: '....|....|###.|#..#|#..#|#..#|#..#',
+  o: '....|....|.##.|#..#|#..#|#..#|.##.', p: '....|....|###.|#..#|#..#|#..#|###.|#...|#...',
+  q: '....|....|.###|#..#|#..#|#..#|.###|...#|...#', r: '....|....|#.##|##..|#...|#...|#...',
+  s: '....|....|.###|#...|.##.|...#|###.', t: '.#..|.#..|###.|.#..|.#..|.#..|..##',
+  u: '....|....|#..#|#..#|#..#|#..#|.###', v: '.....|.....|#...#|#...#|.#.#.|.#.#.|..#..',
+  w: '.....|.....|#...#|#...#|#.#.#|#.#.#|.#.#.', x: '....|....|#..#|#..#|.##.|#..#|#..#',
+  y: '....|....|#..#|#..#|#..#|#..#|.###|...#|.##.', z: '....|....|####|...#|.##.|#...|####',
+  0: '.##.|#..#|#.##|##.#|#..#|#..#|.##.', 1: '.#.|##.|.#.|.#.|.#.|.#.|###',
+  2: '.##.|#..#|...#|..#.|.#..|#...|####', 3: '###.|...#|...#|.##.|...#|...#|###.',
+  4: '#..#|#..#|#..#|####|...#|...#|...#', 5: '####|#...|###.|...#|...#|#..#|.##.',
+  6: '.##.|#...|#...|###.|#..#|#..#|.##.', 7: '####|...#|..#.|.#..|.#..|.#..|.#..',
+  8: '.##.|#..#|#..#|.##.|#..#|#..#|.##.', 9: '.##.|#..#|#..#|.###|...#|...#|.##.',
+  '.': '.|.|.|.|.|.|#', ',': '.|.|.|.|.|.|#|#', ':': '.|.|#|.|.|.|#', '!': '#|#|#|#|#|.|#',
+  '?': '.##.|#..#|...#|..#.|.#..|....|.#..', "'": '#|#', '-': '...|...|...|###',
+  '/': '...#|..#.|..#.|.#..|.#..|#...|#...', '(': '.#|#.|#.|#.|#.|#.|.#', ')': '#.|.#|.#|.#|.#|.#|#.',
+  '>': '#...|.#..|..#.|...#|..#.|.#..|#...', '+': '...|...|.#.|###|.#.',
+};
+const GL = {};
+for (const k in FONT) GL[k] = FONT[k].split('|');
+function measure(s) {
+  let w = 0;
+  for (const ch of s) w += ch === ' ' ? 3 : (GL[ch] ? GL[ch][0].length + 1 : 4);
+  return w - 1;
+}
+function text(fb, x, y, s, c, sh) {
+  let cx = x;
+  for (const ch of s) {
+    if (ch === ' ') { cx += 3; continue; }
+    const g = GL[ch];
+    if (!g) { cx += 4; continue; }
+    for (const pass of sh ? [sh, c] : [c]) {
+      const o = pass === c ? 0 : 1;
+      g.forEach((row, r) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') fb.put(cx + i + o, y + r + o, pass); });
+    }
+    cx += g[0].length + 1;
+  }
+  return cx;
+}
+
+// ---------- sprites (hand-placed pixels, palette keys) ----------
+const HERO = [
+  '................',
+  '.....000000.....',
+  '....0kkkkkk0....',
+  '...0kkkakkkk0...',
+  '...0kkkkkkkk0...',
+  '...0kkLLLLkk0...',
+  '...0kLLLLLLk0...',
+  '...0L0C00C0L0...',
+  '...0SLLLLLLS0...',
+  '...0SLLSSLLS0...',
+  '....0SLLLLS0....',
+  '...00BBSSBB00...',
+  '..0BBBBBBBBBi0..',
+  '..0BoBBBBBBoi0..',
+  '.0iBoBBBBBBoBi0.',
+  '.0iBoBBBBBBoBi0.',
+  '.0SiiBBBBBBiiS0.',
+  '.0S0iiiiiiii0S0.',
+  '..00llllllll00..',
+  '...0llllllll0...',
+  '...0lll00lll0...',
+  '...0lll00lll0...',
+  '...0WWW00WWW0...',
+  '....000..000....',
+];
+const HERO_STEP = HERO.slice(0, 20).concat([
+  '...0lll00lll0...',
+  '...0lll00WWW0...',
+  '...0WWW0.000....',
+  '....000.........',
+]);
+const NPC = [
+  '................',
+  '.....000000.....',
+  '....0mmmmmm0....',
+  '...0mmmmmmmu0...',
+  '...0mmmmmmmu0...',
+  '...0mmLLLLmu0...',
+  '...0mLLLLLLu0...',
+  '...0mL0LL0Lu0...',
+  '...0mLLLLLLu0...',
+  '...0mmLSSLmu0...',
+  '...0mmmmmmmu0...',
+  '..0mmmmmmmmmu0..',
+  '..0mmmmmmmmmu0..',
+  '.0KmmmmmmmmuuK0.',
+  '.0KKmmmmmmuuKK0.',
+  '.0KKKKKKKKKKKe0.',
+  '.0LKKKKKKKKKeL0.',
+  '..00iiiiiiii00..',
+  '...0iyiiiyii0...',
+  '...0iiiyiiiy0...',
+  '...0iyiiiyii0...',
+  '...0iiiiiiii0...',
+  '...0kkk00kkk0...',
+  '....000..000....',
+];
+const EDITH = [
+  '.....cc.....',
+  '.....00.....',
+  '...000000...',
+  '..0CCCCCC0..',
+  '.0CWCCCCCc0.',
+  '.0C000000c0.',
+  'c0C0c00c0c0c',
+  '.0C000000c0.',
+  '.0cCCCCCcl0.',
+  '..0cccccl0..',
+  '...0llll0...',
+  '....0000....',
+  '.....cc.....',
+];
+const EDITH_BLINK = EDITH.slice();
+EDITH_BLINK[6] = 'c0C000000c0c';
+const POT = ['..g..g..', '.gpg.pg.', 'gpdpgpdp', '.dpdpdd.', 'kkkkkkkk', '.kottbk.', '.ktttbk.', '..ktbk..', '..kkkk..'];
+const POINTER = ['0......', '00.....', '0o0....', '0oo0...', '0oyo0..', '0oo0...', '0o0....', '00.....', '0......'];
+const ARROW = ['ooooo', '.ooo.', '..o..'];
+
+// menu icons 16x16
+const BOOK = [
+  '................', '..000000000000..', '..0bttttttttt0..', '..0btyyyyyytt0..', '..0bty0000ytt0..', '..0btyyyyyytt0..',
+  '..0bttttttttt0..', '..0bttttttttt0..', '..0bttttttttt0..', '..0bttttttttt0..', '..0bttttttttt0..', '..0bKKKKKKKKK0..',
+  '..0beeeeeeeee0..', '..00000000rr00..', '..........rr....', '..........r.....',
+];
+const CHIP = [
+  '................', '....A.A.A.A.....', '....A.A.A.A.....', '...000000000....', '.AA0aaaaaaa0AA..', '...0accccca0....',
+  '.AA0acCCCca0AA..', '...0acCWCca0....', '.AA0acCCCca0AA..', '...0accccca0....', '.AA0aaaaaaa0AA..', '...000000000....',
+  '....A.A.A.A.....', '....A.A.A.A.....', '................', '................',
+];
+const MAPI = ['................', '................', '.00000000000000.'].concat(
+  ['ggggppppgrgg', 'ggggpppprrrg', 'ggggppppgrgg', 'ggggppppgKgg', 'ggggpppKKggg', 'gggKKKKpgggg',
+   'ggKgppppgggg', 'gKggppppgggg', 'ggggppppgggg', 'ggggppppgggg'].map(r => '.0' + r + '0.'),
+  ['.00000000000000.', '................']);
+const DISK = ['................', '.00000000000000.'].concat(
+  ['Biieeeeeaeii', 'iiieeeeeaeii', 'iiieeeeeaeii', 'iiieeeeeeeii', 'iiiiiiiiiiii', 'iKKKKKKKKKKi',
+   'iKaaaaaaaaKi', 'iKKKKKKKKKKi', 'iKaaaaaKKKKi', 'iKKKKKKKKKKi', 'iKKKKKKKKKKi'].map(r => '.0' + r + '0.'),
+  ['.00000000000000.', '................']);
+
+// ---------- tiles ----------
+function tile(base, marks) {
+  const t = Array.from({ length: 16 }, () => base.repeat(16).split(''));
+  marks.forEach(([x, y, c]) => { t[y][x] = c; });
+  return t.map(r => r.join(''));
+}
+const tuft = (x, y) => [[x, y, 'g'], [x + 2, y, 'g'], [x + 1, y + 1, 'd']];
+const GRASS = [
+  tile('p', [].concat(tuft(2, 2), tuft(11, 5), tuft(5, 10), tuft(12, 13))),
+  tile('p', [].concat(tuft(8, 2), tuft(1, 12), [[12, 7, 'W'], [11, 8, 'W'], [13, 8, 'W'], [12, 9, 'W'], [12, 8, 'y']])),
+  tile('p', [[4, 4, 'g'], [10, 11, 'g'], [13, 2, 'd'], [6, 14, 'd'], [9, 6, 'g']]),
+];
+const PAVE = (() => {
+  const a = ['TTTTTTTTTTTTTTTT', 'YYYYYYYTYYYYYYYT', 'PPPPPPPTPPPPPPPT', 'PPPPPPPTPPPPPPPT',
+             'TTTTTTTTTTTTTTTT', 'YYYTYYYYYYYTYYYY', 'PPPTPPPPPPPTPPPP', 'PPPTPPPPPPPTPPPP'];
+  return a.concat(a);
+})();
+const KAWUNG = [
+  '................', '......iiii......', '.....iiiiii.....', '.....iillii.....', '.....iiiiii.....', '......iiii......',
+  '.iiii......iiii.', 'iilliiBBiiilliii', 'iilliiBBiiilliii', '.iiii......iiii.', '......iiii......', '.....iiiiii.....',
+  '.....iillii.....', '.....iiiiii.....', '......iiii......', '................',
+].map(r => r.replace(/\./g, 'l'));
+
+// ---------- procedural foliage: union of circles, lit from top-left, coloured outline ----------
+function blob(fb, ox, oy, C, flowers) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  C.forEach(([cx, cy, r]) => { x0 = Math.min(x0, cx - r); y0 = Math.min(y0, cy - r); x1 = Math.max(x1, cx + r); y1 = Math.max(y1, cy + r); });
+  const W = x1 - x0 + 1, H = y1 - y0 + 1, own = new Int16Array(W * H).fill(-1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+    C.forEach(([cx, cy, r], i) => { const dx = x + x0 - cx, dy = y + y0 - cy; if (dx * dx + dy * dy <= r * r + r * 0.8) own[y * W + x] = i; });
+  const o = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? -1 : own[y * W + x];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = o(x, y); if (i < 0) continue;
+    const [cx, cy, r] = C[i], px = x + x0, py = y + y0;
+    const v = -((px - cx) / r * 0.55 + (py - cy) / r * 0.85) + (((ox + px + oy + py) & 1) ? 0.12 : -0.12);
+    let c = v > 0.5 ? 'g' : v > -0.05 ? 'p' : v > -0.6 ? 'd' : 'h';
+    const n = [o(x - 1, y), o(x + 1, y), o(x, y - 1), o(x, y + 1)];
+    if (n.some(k => k < 0)) c = 'h';
+    else if (n.some(k => k < i)) c = 'd';
+    fb.put(ox + px, oy + py, c);
+  }
+  (flowers || []).forEach(([fx, fy, fc]) => { if (o(fx - x0, fy - y0) >= 0 && fb.key(ox + fx, oy + fy) !== 'h') fb.put(ox + fx, oy + fy, fc); });
+}
+function tree(fb, ox, oy) {
+  fb.shadow(ox + 22, oy + 46, 15, 3);
+  for (let y = 0; y < 16; y++) { // trunk
+    const root = y >= 13, xl = root ? 0 : 1, xr = root ? 7 : 6;
+    for (let x = xl; x <= xr; x++) {
+      const c = (x === xl || x === xr || y === 15) ? 'k' : x === 2 ? 'S' : x >= 5 ? 'b' : 's';
+      fb.put(ox + 16 + x, oy + 32 + y, c);
+    }
+  }
+  blob(fb, ox, oy, [[20, 11, 11], [10, 19, 9], [31, 19, 9], [20, 24, 10], [12, 28, 6], [28, 28, 6]]);
+}
+function hedge(fb, x0, x1, y) {
+  const C = [], F = [];
+  for (let x = x0 + 5, n = 0; x <= x1 - 5; x += 8, n++) {
+    C.push([x, y, 6]);
+    F.push([x - 2, y - 3, 'm'], [x + 1, y - 2, 'm'], [x - 1, y - 1, n % 2 ? 'W' : 'm'], [x + 3, y + 1, 'm']);
+  }
+  blob(fb, 0, 0, C, F);
+}
+
+// ---------- building (campus lab, genteng roof) ----------
+function building(fb, X, Y) {
+  const W = 128, wy = Y + 40;
+  for (let y = wy + 2; y < wy + 42; y++) for (let x = X + W; x < X + W + 4; x++) fb.shade(x, y); // cast shadow
+  // wall
+  fb.rect(X, wy, W, 40, 'K');
+  fb.rect(X, wy, W, 3, 'e');                       // eave shadow
+  fb.rect(X, wy + 34, W, 6, 'e'); fb.rect(X, wy + 34, W, 1, 'A'); fb.rect(X, wy + 39, W, 1, 'a');
+  fb.rect(X, wy, 1, 40, 'a'); fb.rect(X + W - 1, wy, 1, 40, 'a');
+  // windows
+  [X + 8, X + 30, X + 82, X + 104].forEach(wx => {
+    const y = wy + 9;
+    fb.rect(wx, y, 16, 15, 'a'); fb.rect(wx + 1, y + 1, 14, 13, 'W');
+    fb.rect(wx + 2, y + 2, 12, 11, 'l'); fb.rect(wx + 2, y + 2, 12, 4, 'B');
+    fb.rect(wx + 7, y + 1, 2, 13, 'W');
+    fb.put(wx + 3, y + 4, 'C'); fb.put(wx + 4, y + 3, 'C'); fb.put(wx + 10, y + 4, 'C'); fb.put(wx + 11, y + 3, 'C');
+    fb.rect(wx - 1, y + 15, 18, 2, 'e'); fb.rect(wx - 1, y + 17, 18, 1, 'A');
+  });
+  // door (wooden double door) + step
+  const dx = X + 56, dy = wy + 13;
+  fb.rect(dx - 1, dy - 1, 18, 28, 'k'); fb.rect(dx, dy, 16, 27, 's');
+  fb.rect(dx + 7, dy, 2, 27, 'k');
+  [dx + 2, dx + 10].forEach(px => { fb.rect(px, dy + 2, 4, 9, 'b'); fb.rect(px, dy + 14, 4, 9, 'b'); fb.rect(px, dy + 2, 4, 1, 'S'); fb.rect(px, dy + 14, 4, 1, 'S'); });
+  fb.put(dx + 6, dy + 13, 'y'); fb.put(dx + 9, dy + 13, 'y');
+  fb.rect(dx - 4, Y + 80, 24, 3, 'e'); fb.rect(dx - 4, Y + 83, 24, 1, 'A');
+  // sign
+  panel(fb, X + 48, wy + 1, 32, 11, '0', 'i');
+  text(fb, X + 64 - (measure('LAB') >> 1), wy + 3, 'LAB', 'K');
+  // potted plants
+  fb.spr(POT, X + 44, wy + 31); fb.spr(POT, X + 76, wy + 31);
+  // roof: trapezoid of genteng courses
+  for (let r = 0; r < 36; r++) {
+    const y = Y + 4 + r, t = r / 35;
+    const L = Math.round(X + 30 - t * 36), R = Math.round(X + W - 31 + t * 36);
+    for (let x = L; x <= R; x++) {
+      let c;
+      if (r === 0 || r === 35 || x === L || x === R) c = 'k';
+      else if (r <= 2) c = r === 1 ? 't' : 'b';           // ridge cap
+      else {
+        const band = (r - 3) % 5, course = Math.floor((r - 3) / 5);
+        if (band === 4 || r === 34) c = 'b';
+        else if ((x + course * 3) % 6 === 0) c = 'b';
+        else c = band === 0 ? 'o' : 't';
+        if (x === L + 1 && c !== 'b') c = 'o';
+      }
+      fb.put(x, y, c);
+    }
+  }
+}
+
+function bench(fb, x, y) {
+  fb.shadow(x + 14, y + 12, 15, 2);
+  fb.rect(x + 2, y + 9, 2, 4, 'k'); fb.rect(x + 24, y + 9, 2, 4, 'k');
+  panel(fb, x, y, 28, 5, 'k', 's'); fb.rect(x + 1, y + 1, 26, 1, 'S');
+  panel(fb, x, y + 5, 28, 5, 'k', 'S'); fb.rect(x + 1, y + 8, 26, 1, 's');
+}
+
+// ---------- top screen ----------
+const isPath = (tx, ty) => (tx >= 4 && tx <= 5 && ty >= 5) || (ty >= 7 && ty <= 8);
+function drawTop(fb, t) {
+  for (let ty = 0; ty < 12; ty++) for (let tx = 0; tx < 16; tx++) {
+    if (isPath(tx, ty)) fb.spr(PAVE, tx * 16, ty * 16);
+    else fb.spr(GRASS[(tx * 7 + ty * 13 + tx * ty) % 6 === 0 ? 1 : (tx + ty) % 3 === 0 ? 2 : 0], tx * 16, ty * 16);
+  }
+  // darker grass lip where grass meets paving
+  for (let y = 0; y < 192; y++) for (let x = 0; x < 256; x++) {
+    if (isPath(x >> 4, y >> 4)) continue;
+    const nb = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]];
+    if (nb.some(([a, b]) => a >= 0 && b >= 0 && a < 256 && b < 192 && isPath(a >> 4, b >> 4))) fb.put(x, y, 'd');
+  }
+  building(fb, 16, 0);
+  hedge(fb, 16, 62, 89); hedge(fb, 98, 144, 89);
+  tree(fb, 168, 0);
+  tree(fb, 224, 38);
+  bench(fb, 194, 82);
+  // characters (shadows first)
+  const bob = [0, -1, -2, -1][(t >> 2) % 4];
+  fb.shadow(80, 123, 6, 2); fb.shadow(158, 127, 6, 2); fb.shadow(103, 125, 4, 1);
+  fb.spr(NPC, 150, 104);
+  fb.spr(HERO, 72, 100);
+  fb.spr((t % 40) < 2 ? EDITH_BLINK : EDITH, 97, 95 + bob);
+  // dialogue box
+  panel(fb, 4, 146, 248, 44, '0', 'i');
+  panel(fb, 7, 149, 242, 38, 'c', 'K');
+  fb.rect(8, 150, 240, 1, 'W'); fb.rect(8, 184, 240, 2, 'e');
+  panel(fb, 12, 137, 44, 14, '0', 'i'); fb.rect(13, 138, 42, 1, 'B');
+  text(fb, 34 - (measure('Edith') >> 1), 141, 'Edith', 'C');
+  text(fb, 14, 155, 'Bangun, Sayyid. Deadline nunggu.', '0', 'e');
+  text(fb, 14, 168, 'Kopi dulu, baru commit.', '0', 'e');
+  if ((t >> 2) % 2 === 0) fb.spr(ARROW, 238, 179);
+}
+
+// ---------- bottom screen ----------
+function bar(fb, x, y, w, frac, c, hi) {
+  panel(fb, x, y, w, 5, '0', 'l');
+  const f = Math.round((w - 2) * frac);
+  fb.rect(x + 1, y + 1, f, 3, c); fb.rect(x + 1, y + 1, f, 1, hi);
+}
+const CARDS = [
+  { x: 8,   y: 20, title: 'Journal', sub: '3 entri baru', foot: 'Bab 1 - Bangun',  plate: 'Y', icon: BOOK, sel: true },
+  { x: 132, y: 20, title: 'Skills',  sub: '12 terbuka',   foot: 'TypeScript Lv 4', plate: 'C', icon: CHIP },
+  { x: 8,   y: 84, title: 'Map',     sub: 'Depok',        foot: 'Kampus > Lab 2',  plate: 'g', icon: MAPI },
+  { x: 132, y: 84, title: 'Save',    sub: 'Slot 1',       foot: 'Waktu 02:14',     plate: 'P', icon: DISK },
+];
+function drawBottom(fb, t) {
+  for (let y = 0; y < 192; y += 16) for (let x = 0; x < 256; x += 16) fb.spr(KAWUNG, x, y);
+  // status bar
+  fb.rect(0, 0, 256, 14, '0'); fb.rect(0, 14, 256, 1, 'c');
+  text(fb, 6, 4, 'SENIN 07:12', 'K');
+  text(fb, 232 - measure('DEPOK'), 4, 'DEPOK', 'c');
+  panel(fb, 237, 4, 12, 7, 'K', '0'); fb.rect(249, 6, 1, 3, 'K'); fb.rect(239, 6, 6, 3, 'g');
+  // cards
+  CARDS.forEach(c => {
+    const w = 116, h = 60;
+    panel(fb, c.x + 2, c.y + 2, w, h, '0', '0');
+    panel(fb, c.x, c.y, w, h, '0', 'K');
+    fb.rect(c.x + 1, c.y + 1, w - 2, 1, 'W'); fb.rect(c.x + 1, c.y + h - 3, w - 2, 2, 'e');
+    if (c.sel) { panel(fb, c.x + 1, c.y + 1, w - 2, h - 2, 'o'); panel(fb, c.x + 2, c.y + 2, w - 4, h - 4, 'o'); }
+    panel(fb, c.x + 6, c.y + 6, 24, 24, 'a', c.plate);
+    fb.spr(c.icon, c.x + 10, c.y + 10);
+    text(fb, c.x + 36, c.y + 8, c.title, '0', 'e');
+    text(fb, c.x + 36, c.y + 20, c.sub, 'a');
+    fb.rect(c.x + 6, c.y + 35, w - 12, 1, 'e');
+    text(fb, c.x + 8, c.y + 41, c.foot, 'l');
+    if (c.sel) fb.spr(POINTER, c.x - 6 + [0, 1, 2, 1][(t >> 2) % 4], c.y + 24);
+  });
+  // player strip
+  panel(fb, 6, 152, 244, 36, '0', 'i'); fb.rect(7, 153, 242, 1, 'B');
+  panel(fb, 11, 156, 24, 28, '0', 'C');
+  fb.spr(HERO.slice(0, 22), 15, 158);
+  const nx = text(fb, 42, 157, 'Sayyid', 'W', '0');
+  text(fb, nx + 5, 157, 'Lv 21', 'y', '0');
+  text(fb, 244 - measure('Hari 1'), 157, 'Hari 1', 'C', '0');
+  text(fb, 42, 172, 'KOPI', 'K');
+  bar(fb, 66, 173, 62, 0.7, 'o', 'y');
+  text(fb, 136, 172, 'XP', 'K');
+  bar(fb, 152, 173, 92, 0.4, 'c', 'C');
+}
+
+// ---------- sheet ----------
+function drawSheet(fb) {
+  fb.rect(0, 0, 256, 56, 'K');
+  fb.spr(HERO, 4, 4); fb.spr(HERO_STEP, 22, 4); fb.spr(HERO_STEP, 40, 4, true);
+  fb.spr(EDITH, 60, 8); fb.spr(EDITH_BLINK, 76, 8);
+  fb.spr(NPC, 92, 4);
+  fb.spr(GRASS[0], 114, 8); fb.spr(GRASS[1], 132, 8); fb.spr(GRASS[2], 150, 8); fb.spr(PAVE, 168, 8); fb.spr(KAWUNG, 186, 8);
+  [BOOK, CHIP, MAPI, DISK].forEach((ic, i) => fb.spr(ic, 114 + i * 18, 32));
+  fb.spr(POINTER, 190, 35); fb.spr(ARROW, 200, 38);
+  text(fb, 4, 38, 'Aa Bb 123 ?!', '0', 'e');
+}
+
+// ---------- palette swatches ----------
+document.getElementById('pal').innerHTML = PAL.map(p =>
+  '<div class="sw"><i style="background:' + p[2] + '"></i><div><b>' + p[1] + '</b><small>' + p[2] + ' &middot; ' + p[0] + '</small></div></div>').join('');
+
+// ---------- run ----------
+const topFB = new FB(256, 192), bot = new FB(256, 192), sh = new FB(256, 56);
+const ctxT = document.getElementById('top').getContext('2d');
+const ctxB = document.getElementById('bottom').getContext('2d');
+drawSheet(sh); sh.blit(document.getElementById('sheet').getContext('2d'));
+let tick = 0;
+function frame() {
+  drawTop(topFB, tick); topFB.blit(ctxT);
+  drawBottom(bot, tick); bot.blit(ctxB);
+  tick++;
+}
+frame();
+setInterval(frame, 1000 / 12);
+</script>
+</body>
+</html>
