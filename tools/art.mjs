@@ -11,6 +11,11 @@ const PAL = {
   g: '#9ccf6b', l: '#1d4e6b', i: '#2c3e7a', B: '#4f8fd1', c: '#5fe0e6', C: '#c9f4f2', m: '#d4607a',
   u: '#6b4a8f', a: '#4a4a58', A: '#8a8a99', e: '#c8c3bd', K: '#f4ecd8', W: '#fdfaf3', T: '#c9955e', P: '#e2bf86',
 };
+// names from STYLE.md §4, same order as the palette there
+const NAMES = { 0: 'Tinta', k: 'Kopi', b: 'Bata', t: 'Genteng', r: 'Sambal', o: 'Jeruk', y: 'Mangga', Y: 'Pisang',
+  s: 'Sawo', S: 'Kulit', L: 'Langsat', h: 'Hutan', d: 'Daun', p: 'Pandan', g: 'Kangkung', l: 'Laut', i: 'Indigo',
+  B: 'Langit', c: 'Holo', C: 'Es', m: 'Senja', u: 'Ungu', a: 'Aspal', A: 'Abu', e: 'Semen', K: 'Kertas', W: 'Putih',
+  T: 'Tanah', P: 'Pasir' };
 const DARK = { p: 'd', g: 'p', d: 'h', h: '0', P: 'T', Y: 'P', T: 's', s: 'b', K: 'e', e: 'A', A: 'a', W: 'K' };
 
 // ---------- framebuffer of palette keys ('.' = transparent) ----------
@@ -270,6 +275,9 @@ ${chars.join('\n')}
 `;
 
 mkdirSync('public/assets', { recursive: true });
+// palette for Pixelorama (Palette > Import), so hand-drawn sprites stay on-palette
+writeFileSync('docs/design/sore-di-depok.gpl', 'GIMP Palette\nName: Sore di Depok\nColumns: 8\n#\n' +
+  Object.entries(PAL).map(([k, hex]) => [1, 3, 5].map(i => String(parseInt(hex.slice(i, i + 2), 16)).padStart(3)).join(' ') + '\t' + NAMES[k]).join('\n') + '\n');
 npcs.png('public/assets/npcs.png');
 font.png('public/assets/font.png');
 writeFileSync('public/assets/font.xml', fontXml);
