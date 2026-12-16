@@ -155,23 +155,25 @@ Text metrics: cap height 7px, line height 13px, 1px letter spacing, 1px drop sha
 
 ## 13. Drawing in Pixelorama
 
-The PNGs in `public/assets/` are placeholders made by `tools/art.mjs`. Replace them by hand in Pixelorama:
+The PNGs in `public/assets/` are placeholders made by `tools/art.mjs`. A sheet with a project file in `art/`
+is drawn by hand in Pixelorama instead; that `.pxo` is its source.
 
-1. **Palette, once:** Palette panel > Import > `docs/design/sore-di-depok.gpl`. Use only these colours.
-2. **Open the sheet** you are replacing, e.g. `public/assets/hero.png`. Image > grid: set the cell to the frame size below.
-3. **Keep the layout.** The game slices sheets by position, so frame size and order must not change:
+1. **Palette:** each `.pxo` already carries the "Sore di Depok" palette. For a new file, Palette panel > Import >
+   `docs/design/sore-di-depok.gpl`. Use only these colours.
+2. **Open `art/<name>.pxo`.** One frame per sprite cell, one tag per animation row (hero: `down`, `up`, `left`,
+   `right`), so the play button previews the walk cycle. Draw, then **Ctrl+S**. Keep the frame size and count.
+3. **`npm run sprites`** exports every `.pxo` to its sheet in `public/assets/` (Pixelorama CLI, headless).
+   `npm run dev` hot-reloads. `npm run art` never overwrites an existing `.pxo`.
 
 | File | Frame | Layout |
 |---|---|---|
-| `hero.png` | 16x24 | rows down, up, left, right; cols stand, step A, step B |
+| `art/hero.pxo` -> `hero.png` | 16x24 | rows down, up, left, right; cols stand, step A, step B |
 | `npcs.png` | 16x24 | one per NPC: Mama, Ibu Warung, Teman, Pak Dosen, Bang Ojol |
 | `edith.png` | 12x13 | idle, blink |
 | `tiles.png` | 16x16 | 8 wide; index = Tiled gid - 1 (see top of `tools/art.mjs`) |
 
-4. **Save the project** as `art/<name>.pxo` (layers, history), then **File > Export > PNG** over the file in `public/assets/`.
-   Spritesheet export: "Spritesheet", same columns as the table.
-5. `npm run dev` hot-reloads. Once a sheet is hand-drawn, delete its part from `tools/art.mjs`, or the next
-   `npm run art` overwrites your work.
+Sheets without a `.pxo` yet: ask the engineer to generate one (`pxo()` in `tools/art.mjs`), then add it to
+`npm run sprites`.
 
 ## Alternative directions (pick one, or keep "Sore di Depok")
 

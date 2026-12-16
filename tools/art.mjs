@@ -1,8 +1,8 @@
 // Generates placeholder pixel art from the "Sore di Depok" palette (docs/design/STYLE.md).
 // Pixel data comes from docs/design/style-preview.html. Run: npm run art
 // Writes PNGs (+ font.xml) to public/assets/. Maps live in public/maps/ and are edited in Tiled.
-// ponytail: hand-coded placeholder art; replace PNGs with Aseprite exports when real sprites exist.
-import { writeFileSync, mkdirSync } from 'node:fs';
+// ponytail: hand-coded placeholder art; a sheet with an art/<name>.pxo is drawn in Pixelorama instead.
+import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
 
 const PAL = {
@@ -32,15 +32,20 @@ class FB {
   spr(rows, x, y, flip) {
     rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) this.put(x + (flip ? row.length - 1 - i : i), y + j, row[i]); });
   }
-  png(path) {
-    const raw = Buffer.alloc((this.w * 4 + 1) * this.h);
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
-      const c = this.key(x, y), o = y * (this.w * 4 + 1) + 1 + x * 4;
+  // RGBA bytes of a region, rows prefixed with `pad` bytes (1 = PNG filter byte)
+  rgba(x0 = 0, y0 = 0, w = this.w, h = this.h, pad = 0) {
+    const raw = Buffer.alloc((w * 4 + pad) * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const c = this.key(x0 + x, y0 + y), o = y * (w * 4 + pad) + pad + x * 4;
       if (c === '.') continue;
       const hex = PAL[c];
       raw[o] = parseInt(hex.slice(1, 3), 16); raw[o + 1] = parseInt(hex.slice(3, 5), 16);
       raw[o + 2] = parseInt(hex.slice(5, 7), 16); raw[o + 3] = 255;
     }
+    return raw;
+  }
+  png(path) {
+    const raw = this.rgba(0, 0, this.w, this.h, 1);
     const chunk = (type, data) => {
       const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
       const td = Buffer.concat([Buffer.from(type), data]);
@@ -55,6 +60,47 @@ class FB {
     ]));
     console.log('wrote', path, `${this.w}x${this.h}`);
   }
+}
+
+// ---------- Pixelorama project (.pxo, format 8 = Pixelorama 1.2): zip of data.json + raw RGBA cels ----------
+// One frame per sprite cell, one tag per row. Export profile = rows of `cols`, so
+// `npm run sprites` (Pixelorama CLI) exports the same sheet layout the game slices.
+function zip(files) { // ponytail: store-only zip, enough for Pixelorama's ZIPReader
+  const locals = [], centrals = []; let off = 0;
+  for (const [name, data] of Object.entries(files)) {
+    const n = Buffer.from(name), h = Buffer.alloc(30), c = Buffer.alloc(46), crc = crc32(data);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt32LE(crc, 14);
+    h.writeUInt32LE(data.length, 18); h.writeUInt32LE(data.length, 22); h.writeUInt16LE(n.length, 26);
+    c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt32LE(crc, 16);
+    c.writeUInt32LE(data.length, 20); c.writeUInt32LE(data.length, 24); c.writeUInt16LE(n.length, 28); c.writeUInt32LE(off, 42);
+    locals.push(h, n, data); centrals.push(c, n); off += 30 + n.length + data.length;
+  }
+  const cd = Buffer.concat(centrals), end = Buffer.alloc(22), count = Object.keys(files).length;
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(count, 8); end.writeUInt16LE(count, 10);
+  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...locals, cd, end]);
+}
+function pxo(path, sheet, fw, fh, tags) {
+  if (existsSync(path)) return console.log('kept', path, '(hand-edited, delete it to regenerate)');
+  const cols = sheet.w / fw, files = {}, frames = [];
+  for (let i = 0; i < cols * (sheet.h / fh); i++) {
+    files[`image_data/frames/${i + 1}/layer_1`] = sheet.rgba((i % cols) * fw, Math.floor(i / cols) * fh, fw, fh);
+    frames.push({ cels: [{ opacity: 1, z_index: 0, offset: '(0, 0)', image_size: `Vector2i(${fw}, ${fh})` }], duration: 1 });
+  }
+  const f = v => (v / 255).toFixed(4);
+  const palette = JSON.stringify({ comment: 'Sore di Depok', width: 8, height: 4, colors: Object.entries(PAL).map(([, hex], index) =>
+    ({ index, color: `(${f(parseInt(hex.slice(1, 3), 16))}, ${f(parseInt(hex.slice(3, 5), 16))}, ${f(parseInt(hex.slice(5, 7), 16))}, 1)` })) });
+  const data = {
+    pxo_version: 8, size_x: fw, size_y: fh, color_mode: 5, fps: 7.5, frames, current_frame: 0, current_layer: 0,
+    layers: [{ name: 'sprite', type: 0, visible: true, locked: false, blend_mode: 0, clipping_mask: false, opacity: 1,
+      parent: -1, effects: [], new_cels_linked: false }],
+    tags: tags.map((name, r) => ({ name, color: 'ffffffff', from: r * cols + 1, to: r * cols + cols })),
+    palettes: [{ 'Sore di Depok': palette }], project_current_palette_name: 'Sore di Depok',
+    export_profile: { current_tab: '1', orientation: '1', lines_count: String(cols) }, // SPRITESHEET, ROWS
+  };
+  mkdirSync('art', { recursive: true });
+  writeFileSync(path, zip({ 'data.json': Buffer.from(JSON.stringify(data)), mimetype: Buffer.from('application/x-pixelorama'), ...files }));
+  console.log('wrote', path, `${frames.length} frames`);
 }
 
 // ---------- 5x7 placeholder font (real game: monogram, CC0) ----------
@@ -281,7 +327,8 @@ writeFileSync('docs/design/sore-di-depok.gpl', 'GIMP Palette\nName: Sore di Depo
 npcs.png('public/assets/npcs.png');
 font.png('public/assets/font.png');
 writeFileSync('public/assets/font.xml', fontXml);
-hero.png('public/assets/hero.png');
+// hero.png now comes from art/hero.pxo via `npm run sprites`
+pxo('art/hero.pxo', hero, 16, 24, ['down', 'up', 'left', 'right']);
 edith.png('public/assets/edith.png');
 tiles.png('public/assets/tiles.png');
 bottom.png('public/assets/bottom.png');
