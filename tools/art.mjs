@@ -1,0 +1,275 @@
+// Generates placeholder pixel art from the "Sore di Depok" palette (docs/design/STYLE.md).
+// Pixel data comes from docs/design/style-preview.html. Run: npm run art
+// Writes PNGs to public/assets/. Writes public/maps/depok.tmj only if it does not exist,
+// so maps edited in Tiled are never overwritten.
+// ponytail: hand-coded placeholder art; replace PNGs with Aseprite exports when real sprites exist.
+import { writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { deflateSync, crc32 } from 'node:zlib';
+
+const PAL = {
+  0: '#1a1423', k: '#3b2a2f', b: '#7a3b2e', t: '#b5563a', r: '#d9442b', o: '#f08a3c', y: '#f7c548',
+  Y: '#fbe7a1', s: '#8c5a3c', S: '#c68a5e', L: '#e8b98a', h: '#1f4d3a', d: '#2f7a4a', p: '#5ba65a',
+  g: '#9ccf6b', l: '#1d4e6b', i: '#2c3e7a', B: '#4f8fd1', c: '#5fe0e6', C: '#c9f4f2', m: '#d4607a',
+  u: '#6b4a8f', a: '#4a4a58', A: '#8a8a99', e: '#c8c3bd', K: '#f4ecd8', W: '#fdfaf3', T: '#c9955e', P: '#e2bf86',
+};
+const DARK = { p: 'd', g: 'p', d: 'h', h: '0', P: 'T', Y: 'P', T: 's', s: 'b', K: 'e', e: 'A', A: 'a', W: 'K' };
+
+// ---------- framebuffer of palette keys ('.' = transparent) ----------
+class FB {
+  constructor(w, h) { this.w = w; this.h = h; this.d = new Array(w * h).fill('.'); }
+  put(x, y, c) { if (c !== '.' && x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c; }
+  key(x, y) { return this.d[y * this.w + x]; }
+  rect(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.put(x + i, y + j, c); }
+  shade(x, y) { if (x >= 0 && y >= 0 && x < this.w && y < this.h) { const k = y * this.w + x; this.d[k] = DARK[this.d[k]] || this.d[k]; } }
+  shadow(cx, cy, rx, ry) {
+    for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++)
+      if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) this.shade(cx + x, cy + y);
+  }
+  spr(rows, x, y, flip) {
+    rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) this.put(x + (flip ? row.length - 1 - i : i), y + j, row[i]); });
+  }
+  png(path) {
+    const raw = Buffer.alloc((this.w * 4 + 1) * this.h);
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+      const c = this.key(x, y), o = y * (this.w * 4 + 1) + 1 + x * 4;
+      if (c === '.') continue;
+      const hex = PAL[c];
+      raw[o] = parseInt(hex.slice(1, 3), 16); raw[o + 1] = parseInt(hex.slice(3, 5), 16);
+      raw[o + 2] = parseInt(hex.slice(5, 7), 16); raw[o + 3] = 255;
+    }
+    const chunk = (type, data) => {
+      const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+      const td = Buffer.concat([Buffer.from(type), data]);
+      const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
+      return Buffer.concat([len, td, crc]);
+    };
+    const ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(this.w, 0); ihdr.writeUInt32BE(this.h, 4); ihdr[8] = 8; ihdr[9] = 6; // 8-bit RGBA
+    writeFileSync(path, Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0)),
+    ]));
+    console.log('wrote', path, `${this.w}x${this.h}`);
+  }
+}
+
+// ---------- 5x7 placeholder font (real game: monogram, CC0) ----------
+const FONT = {
+  A: '.###.|#...#|#...#|#####|#...#|#...#|#...#', B: '####.|#...#|#...#|####.|#...#|#...#|####.',
+  C: '.###.|#...#|#....|#....|#....|#...#|.###.', D: '####.|#...#|#...#|#...#|#...#|#...#|####.',
+  E: '#####|#....|#....|####.|#....|#....|#####', F: '#####|#....|#....|####.|#....|#....|#....',
+  G: '.###.|#...#|#....|#.###|#...#|#...#|.####', H: '#...#|#...#|#...#|#####|#...#|#...#|#...#',
+  I: '###|.#.|.#.|.#.|.#.|.#.|###', J: '..###|...#.|...#.|...#.|#..#.|#..#.|.##..',
+  K: '#...#|#..#.|#.#..|##...|#.#..|#..#.|#...#', L: '#....|#....|#....|#....|#....|#....|#####',
+  M: '#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#', N: '#...#|##..#|#.#.#|#..##|#...#|#...#|#...#',
+  O: '.###.|#...#|#...#|#...#|#...#|#...#|.###.', P: '####.|#...#|#...#|####.|#....|#....|#....',
+  Q: '.###.|#...#|#...#|#...#|#.#.#|#..#.|.##.#', R: '####.|#...#|#...#|####.|#.#..|#..#.|#...#',
+  S: '.####|#....|#....|.###.|....#|....#|####.', T: '#####|..#..|..#..|..#..|..#..|..#..|..#..',
+  U: '#...#|#...#|#...#|#...#|#...#|#...#|.###.', V: '#...#|#...#|#...#|#...#|#...#|.#.#.|..#..',
+  W: '#...#|#...#|#...#|#.#.#|#.#.#|##.##|#...#', X: '#...#|#...#|.#.#.|..#..|.#.#.|#...#|#...#',
+  Y: '#...#|#...#|.#.#.|..#..|..#..|..#..|..#..', Z: '#####|....#|...#.|..#..|.#...|#....|#####',
+  a: '....|....|.##.|...#|.###|#..#|.###', b: '#...|#...|###.|#..#|#..#|#..#|###.',
+  c: '....|....|.##.|#...|#...|#...|.##.', d: '...#|...#|.###|#..#|#..#|#..#|.###',
+  e: '....|....|.##.|#..#|####|#...|.##.', f: '..##|.#..|###.|.#..|.#..|.#..|.#..',
+  g: '....|....|.###|#..#|#..#|#..#|.###|...#|.##.', h: '#...|#...|###.|#..#|#..#|#..#|#..#',
+  i: '#|.|#|#|#|#|#', j: '..#|...|.##|..#|..#|..#|..#|..#|##.',
+  k: '#...|#...|#..#|#.#.|##..|#.#.|#..#', l: '#.|#.|#.|#.|#.|#.|.#',
+  m: '.....|.....|####.|#.#.#|#.#.#|#.#.#|#.#.#', n: '....|....|###.|#..#|#..#|#..#|#..#',
+  o: '....|....|.##.|#..#|#..#|#..#|.##.', p: '....|....|###.|#..#|#..#|#..#|###.|#...|#...',
+  q: '....|....|.###|#..#|#..#|#..#|.###|...#|...#', r: '....|....|#.##|##..|#...|#...|#...',
+  s: '....|....|.###|#...|.##.|...#|###.', t: '.#..|.#..|###.|.#..|.#..|.#..|..##',
+  u: '....|....|#..#|#..#|#..#|#..#|.###', v: '.....|.....|#...#|#...#|.#.#.|.#.#.|..#..',
+  w: '.....|.....|#...#|#...#|#.#.#|#.#.#|.#.#.', x: '....|....|#..#|#..#|.##.|#..#|#..#',
+  y: '....|....|#..#|#..#|#..#|#..#|.###|...#|.##.', z: '....|....|####|...#|.##.|#...|####',
+  0: '.##.|#..#|#.##|##.#|#..#|#..#|.##.', 1: '.#.|##.|.#.|.#.|.#.|.#.|###',
+  2: '.##.|#..#|...#|..#.|.#..|#...|####', 3: '###.|...#|...#|.##.|...#|...#|###.',
+  4: '#..#|#..#|#..#|####|...#|...#|...#', 5: '####|#...|###.|...#|...#|#..#|.##.',
+  6: '.##.|#...|#...|###.|#..#|#..#|.##.', 7: '####|...#|..#.|.#..|.#..|.#..|.#..',
+  8: '.##.|#..#|#..#|.##.|#..#|#..#|.##.', 9: '.##.|#..#|#..#|.###|...#|...#|.##.',
+  '.': '.|.|.|.|.|.|#', ',': '.|.|.|.|.|.|#|#', ':': '.|.|#|.|.|.|#', '!': '#|#|#|#|#|.|#',
+  '?': '.##.|#..#|...#|..#.|.#..|....|.#..', "'": '#|#', '-': '...|...|...|###',
+  '/': '...#|..#.|..#.|.#..|.#..|#...|#...', '(': '.#|#.|#.|#.|#.|#.|.#', ')': '#.|.#|.#|.#|.#|.#|#.',
+  '>': '#...|.#..|..#.|...#|..#.|.#..|#...', '+': '...|...|.#.|###|.#.',
+};
+const GL = Object.fromEntries(Object.entries(FONT).map(([k, v]) => [k, v.split('|')]));
+function text(fb, x, y, s, c, sh) {
+  let cx = x;
+  for (const ch of s) {
+    if (ch === ' ') { cx += 3; continue; }
+    const g = GL[ch];
+    if (!g) { cx += 4; continue; }
+    for (const pass of sh ? [sh, c] : [c]) {
+      const o = pass === c ? 0 : 1;
+      g.forEach((row, r) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') fb.put(cx + i + o, y + r + o, pass); });
+    }
+    cx += g[0].length + 1;
+  }
+}
+function panel(fb, x, y, w, h, o, f) { // rect with 1px cut corners
+  fb.rect(x + 1, y, w - 2, 1, o); fb.rect(x + 1, y + h - 1, w - 2, 1, o);
+  fb.rect(x, y + 1, 1, h - 2, o); fb.rect(x + w - 1, y + 1, 1, h - 2, o);
+  if (f) fb.rect(x + 1, y + 1, w - 2, h - 2, f);
+}
+
+// ---------- hero (16x24): down from the preview, up and side drawn to match ----------
+const HERO_DOWN = [
+  '................', '.....000000.....', '....0kkkkkk0....', '...0kkkakkkk0...', '...0kkkkkkkk0...',
+  '...0kkLLLLkk0...', '...0kLLLLLLk0...', '...0L0C00C0L0...', '...0SLLLLLLS0...', '...0SLLSSLLS0...',
+  '....0SLLLLS0....', '...00BBSSBB00...', '..0BBBBBBBBBi0..', '..0BoBBBBBBoi0..', '.0iBoBBBBBBoBi0.',
+  '.0iBoBBBBBBoBi0.', '.0SiiBBBBBBiiS0.', '.0S0iiiiiiii0S0.', '..00llllllll00..', '...0llllllll0...',
+  '...0lll00lll0...', '...0lll00lll0...', '...0WWW00WWW0...', '....000..000....',
+];
+const LEGS_STEP = ['...0lll00lll0...', '...0lll00WWW0...', '...0WWW0.000....', '....000.........'];
+const HERO_UP = HERO_DOWN.slice();
+['...0kkkkkkkk0...', '...0kkkkkkkk0...', '...0kkkkkkkk0...', '...0SkkkkkkS0...', '...0SkkkkkkS0...', '....0kkkkkk0....']
+  .forEach((r, j) => { HERO_UP[5 + j] = r; });
+HERO_UP[13] = '..0BBBBBBBBBi0..'; HERO_UP[14] = '.0iBBBBBBBBBBi0.'; HERO_UP[15] = '.0iBBBBBBBBBBi0.';
+const HERO_SIDE = [ // facing right
+  '................', '.....000000.....', '....0kkkkkk0....', '...0kkkkkkkk0...', '...0kkkkkkkkk0..',
+  '...0kkkkkLLLL0..', '...0kkkLLLLLL0..', '...0kkkLLL0CL0..', '...0kkLLLLLLL0..', '....0kLLLLLLS0..',
+  '.....0SLLLLS0...', '....00BBSSB00...', '...0BBBBBBBi0...', '...0BBBBBoBi0...', '...0BBBBBoBi0...',
+  '...0BBBBBoBi0...', '...0iBBSSBii0...', '...0ii0SS0ii0...', '....0llllll0....', '....0llllll0....',
+  '....0lll0ll0....', '....0lll0ll0....', '....0WWW0WW0....', '.....000.000....',
+];
+const SIDE_STEP = HERO_SIDE.slice(0, 20).concat(['...0llll0lll0...', '..0llll0.0lll0..', '..0WWW0...0WW0..', '...000.....00...']);
+const step = (base, legs) => base.slice(0, 20).concat(legs);
+
+// rows: down, up, left, right; cols: stand, step A, step B
+const hero = new FB(48, 96);
+const downStep = step(HERO_DOWN, LEGS_STEP), upStep = step(HERO_UP, LEGS_STEP);
+const frames = [ // [sprite, flip] x3; step B of down/up = mirrored step A
+  [[HERO_DOWN, false], [downStep, false], [downStep, true]],
+  [[HERO_UP, false], [upStep, false], [upStep, true]],
+  [[HERO_SIDE, true], [SIDE_STEP, true], [SIDE_STEP, true]],
+  [[HERO_SIDE, false], [SIDE_STEP, false], [SIDE_STEP, false]],
+];
+frames.forEach((row, r) => row.forEach(([s, flip], c) => hero.spr(s, c * 16, r * 24, flip)));
+
+// ---------- Edith (12x13): idle, blink ----------
+const EDITH = [
+  '.....cc.....', '.....00.....', '...000000...', '..0CCCCCC0..', '.0CWCCCCCc0.', '.0C000000c0.',
+  'c0C0c00c0c0c', '.0C000000c0.', '.0cCCCCCcl0.', '..0cccccl0..', '...0llll0...', '....0000....', '.....cc.....',
+];
+const EDITH_BLINK = EDITH.slice(); EDITH_BLINK[6] = 'c0C000000c0c';
+const edith = new FB(24, 13);
+edith.spr(EDITH, 0, 0); edith.spr(EDITH_BLINK, 12, 0);
+
+// ---------- tiles ----------
+function tile(base, marks) {
+  const t = Array.from({ length: 16 }, () => base.repeat(16).split(''));
+  marks.forEach(([x, y, c]) => { t[y][x] = c; });
+  return t.map(r => r.join(''));
+}
+const tuft = (x, y) => [[x, y, 'g'], [x + 2, y, 'g'], [x + 1, y + 1, 'd']];
+const GRASS = [
+  tile('p', [].concat(tuft(2, 2), tuft(11, 5), tuft(5, 10), tuft(12, 13))),
+  tile('p', [].concat(tuft(8, 2), tuft(1, 12), [[12, 7, 'W'], [11, 8, 'W'], [13, 8, 'W'], [12, 9, 'W'], [12, 8, 'y']])),
+  tile('p', [[4, 4, 'g'], [10, 11, 'g'], [13, 2, 'd'], [6, 14, 'd'], [9, 6, 'g']]),
+];
+const PAVE_A = ['TTTTTTTTTTTTTTTT', 'YYYYYYYTYYYYYYYT', 'PPPPPPPTPPPPPPPT', 'PPPPPPPTPPPPPPPT',
+  'TTTTTTTTTTTTTTTT', 'YYYTYYYYYYYTYYYY', 'PPPTPPPPPPPTPPPP', 'PPPTPPPPPPPTPPPP'];
+const PAVE = PAVE_A.concat(PAVE_A);
+const POT = ['..g..g..', '.gpg.pg.', 'gpdpgpdp', '.dpdpdd.', 'kkkkkkkk', '.kottbk.', '.ktttbk.', '..ktbk..', '..kkkk..'];
+const KAWUNG = [
+  '................', '......iiii......', '.....iiiiii.....', '.....iillii.....', '.....iiiiii.....', '......iiii......',
+  '.iiii......iiii.', 'iilliiBBiiilliii', 'iilliiBBiiilliii', '.iiii......iiii.', '......iiii......', '.....iiiiii.....',
+  '.....iillii.....', '.....iiiiii.....', '......iiii......', '................',
+].map(r => r.replace(/\./g, 'l'));
+
+// foliage: union of circles, lit from top-left, coloured outline
+function blob(fb, ox, oy, C, flowers = []) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  C.forEach(([cx, cy, r]) => { x0 = Math.min(x0, cx - r); y0 = Math.min(y0, cy - r); x1 = Math.max(x1, cx + r); y1 = Math.max(y1, cy + r); });
+  const W = x1 - x0 + 1, H = y1 - y0 + 1, own = new Int16Array(W * H).fill(-1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+    C.forEach(([cx, cy, r], i) => { const dx = x + x0 - cx, dy = y + y0 - cy; if (dx * dx + dy * dy <= r * r + r * 0.8) own[y * W + x] = i; });
+  const o = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? -1 : own[y * W + x];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = o(x, y); if (i < 0) continue;
+    const [cx, cy, r] = C[i], px = x + x0, py = y + y0;
+    const v = -((px - cx) / r * 0.55 + (py - cy) / r * 0.85) + (((ox + px + oy + py) & 1) ? 0.12 : -0.12);
+    let c = v > 0.5 ? 'g' : v > -0.05 ? 'p' : v > -0.6 ? 'd' : 'h';
+    const n = [o(x - 1, y), o(x + 1, y), o(x, y - 1), o(x, y + 1)];
+    if (n.some(k => k < 0)) c = 'h'; else if (n.some(k => k < i)) c = 'd';
+    fb.put(ox + px, oy + py, c);
+  }
+  flowers.forEach(([fx, fy, fc]) => { if (o(fx - x0, fy - y0) >= 0 && fb.key(ox + fx, oy + fy) !== 'h') fb.put(ox + fx, oy + fy, fc); });
+}
+function tree(fb, ox, oy) {
+  fb.shadow(ox + 22, oy + 46, 15, 3);
+  for (let y = 0; y < 16; y++) {
+    const root = y >= 13, xl = root ? 0 : 1, xr = root ? 7 : 6;
+    for (let x = xl; x <= xr; x++) fb.put(ox + 16 + x, oy + 32 + y, (x === xl || x === xr || y === 15) ? 'k' : x === 2 ? 'S' : x >= 5 ? 'b' : 's');
+  }
+  blob(fb, ox, oy, [[20, 11, 11], [10, 19, 9], [31, 19, 9], [20, 24, 10], [12, 28, 6], [28, 28, 6]]);
+}
+
+// tileset 8x3 (index = Tiled gid - 1):
+// 0-2 grass, 3 paving, 4 hedge, 8 pot, 5-7/13-15/21-23 tree (3x3)
+export const T = { GRASS: [0, 1, 2], PAVE: 3, HEDGE: 4, POT: 8, TREE: [5, 6, 7, 13, 14, 15, 21, 22, 23] };
+const tiles = new FB(128, 48);
+const at = (n) => [(n % 8) * 16, Math.floor(n / 8) * 16];
+GRASS.forEach((g, n) => tiles.spr(g, ...at(n)));
+tiles.spr(PAVE, ...at(3));
+tiles.spr(GRASS[2], ...at(4));
+blob(tiles, 64, 0, [[4, 5, 4], [11, 5, 4], [7, 10, 5]], [[3, 3, 'm'], [10, 4, 'm'], [6, 8, 'W'], [12, 9, 'm']]);
+tiles.spr(GRASS[2], ...at(8));
+tiles.shadow(8, 30, 4, 1);
+tiles.spr(POT, 4, 21);
+for (const n of [5, 6, 7, 13, 14, 15, 21, 22, 23]) tiles.spr(GRASS[2], ...at(n));
+tree(tiles, 82, 0);
+
+// ---------- bottom screen (256x192) ----------
+const bottom = new FB(256, 192);
+for (let y = 0; y < 192; y += 16) for (let x = 0; x < 256; x += 16) bottom.spr(KAWUNG, x, y);
+bottom.rect(0, 0, 256, 14, '0');
+text(bottom, 6, 4, 'SAYYID QUEST', 'K');
+text(bottom, 190, 4, 'DEPOK', 'c');
+panel(bottom, 16, 36, 224, 92, '0', 'K');
+bottom.rect(17, 124, 222, 3, 'e');
+text(bottom, 28, 48, 'Bab 0 - Jalan-jalan dulu', 'i');
+text(bottom, 28, 66, 'Panah / WASD : jalan', 'a');
+text(bottom, 28, 80, 'Shift : lari', 'a');
+text(bottom, 28, 98, 'Dialog, quest, save: M1-M2', 'A');
+panel(bottom, 16, 150, 224, 28, '0', 'i');
+text(bottom, 28, 161, 'Edith: Coba jalan dulu, Sayyid.', 'C');
+
+mkdirSync('public/assets', { recursive: true });
+hero.png('public/assets/hero.png');
+edith.png('public/assets/edith.png');
+tiles.png('public/assets/tiles.png');
+bottom.png('public/assets/bottom.png');
+
+// ---------- starter map (only when missing) ----------
+const MAP = 'public/maps/depok.tmj';
+if (!existsSync(MAP)) {
+  const W = 32, H = 24, ground = [], solid = new Array(W * H).fill(0);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const path = y === 11 || y === 12 || x === 15 || x === 16;
+    const r = rnd();
+    ground.push(1 + (path ? T.PAVE : r < 0.08 ? T.GRASS[1] : r < 0.5 ? T.GRASS[0] : T.GRASS[2]));
+  }
+  const set = (x, y, t) => { solid[y * W + x] = t + 1; };
+  for (let x = 0; x < W; x++) { set(x, 0, T.HEDGE); set(x, H - 1, T.HEDGE); }
+  for (let y = 0; y < H; y++) { set(0, y, T.HEDGE); set(W - 1, y, T.HEDGE); }
+  const treeAt = (tx, ty) => T.TREE.forEach((t, n) => set(tx + (n % 3), ty + Math.floor(n / 3), t));
+  [[3, 3], [9, 4], [22, 3], [26, 7], [4, 16], [10, 18], [21, 16], [26, 18]].forEach(([x, y]) => treeAt(x, y));
+  [[14, 9], [17, 9], [14, 14], [17, 14]].forEach(([x, y]) => set(x, y, T.POT));
+  const layer = (id, name, data) => ({ id, name, type: 'tilelayer', width: W, height: H, x: 0, y: 0, opacity: 1, visible: true, data });
+  mkdirSync('public/maps', { recursive: true });
+  writeFileSync(MAP, JSON.stringify({
+    type: 'map', version: '1.10', tiledversion: '1.11.0', orientation: 'orthogonal', renderorder: 'right-down',
+    width: W, height: H, tilewidth: 16, tileheight: 16, infinite: false, compressionlevel: -1,
+    nextlayerid: 4, nextobjectid: 2,
+    tilesets: [{ firstgid: 1, name: 'tiles', image: '../assets/tiles.png', imagewidth: 128, imageheight: 48,
+      tilewidth: 16, tileheight: 16, columns: 8, tilecount: 24, margin: 0, spacing: 0 }],
+    layers: [
+      layer(1, 'ground', ground),
+      layer(2, 'solid', solid),
+      { id: 3, name: 'objects', type: 'objectgroup', draworder: 'topdown', opacity: 1, visible: true, x: 0, y: 0,
+        objects: [{ id: 1, name: 'spawn', type: '', point: true, x: 16 * 16, y: 12 * 16, width: 0, height: 0, rotation: 0, visible: true }] },
+    ],
+  }, null, 1));
+  console.log('wrote', MAP);
+}
