@@ -66,3 +66,6 @@ Chapters 5–7 are the emotional core; order of 5/6 can swap after the Q&A sessi
 Sayyid (hero) · Edith (AI) · [MOTHER] · [FATHER] · [SIBLING] · [GIRLFRIEND] ·
 [BEST_FRIEND] · [LECTURER] · [MENTOR_1..3] per company · [CLASSMATE] · random Depok NPCs
 (ojol driver, warung owner, angkot passenger) who are fully fictional.
+
+## Changes
+- Ch6: added one optional Bug (*Worth It?*, Break it) so every chapter has a Bug; still Memory-led.
