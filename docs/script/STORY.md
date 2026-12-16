@@ -7,7 +7,7 @@
 ## Logline
 A Fasilkom student builds a tiny RPG for his Game Development class, and the game pulls
 him in. Every time real life teaches him something, the game opens a harder level.
-Seven levels, seven bosses, one dragon at the end: **Naga Nanti**, the dragon of "later".
+Seven levels, seven bosses, and at the end, the dragon: **the Dragon of Doom and Despair**.
 
 ## The two worlds
 | | **Depok** (real world) | **Aksara** (game world) |
@@ -70,10 +70,11 @@ the lake track and padel court (ch6).
 | 4 | **Prove It** | SDE intern at [COMPANY_3]: HRIS, testing, formal specs. TA for Database Systems | **Menara Bukti**, a tower that only opens to true statements | **The Mutant**, a boss that copies itself; one copy is real | **Assert**: a shield that breaks lies. Squad assists |
 | 5 | **Saturated** | Burnout from coding. Business with data, startup idea, the family café | **Aksara Kelabu**, Aksara gone grey; levels repeat | **The Grind**, endless. It cannot be beaten by fighting | **Rest**: leaving the fight is a move. Café base |
 | 6 | **Long Run** | Running 10K to half marathon, gym, padel, [GIRLFRIEND], friends, game nights | **Jalur Panjang**, one long road with stamina, not HP | **The Wall**, a giant that walks beside you at km 18 | **Second Wind** + full squad. Letter from the UK |
-| 7 | **What's Next?** | IELTS, UK MSc, AI research. A dinner in the UK | **Puncak Aksara**, every past level stitched together | **Naga Nanti**, the dragon of "later" | None. Edith steps back; Sayyid chooses |
+| 7 | **What's Next?** | IELTS, UK MSc, AI research. A dinner in the UK | **Puncak Aksara**, every past level stitched together | **The Dragon of Doom and Despair** | None. Edith steps back; Sayyid chooses |
 
-## The final dragon: Naga Nanti
-- "Nanti" = later. The dragon is every "I'll decide later" Sayyid ever said.
+## The final boss: the Dragon of Doom and Despair
+- Every fear Sayyid carried through the chapters, grown up: "you're not good enough",
+  "you'll burn out again", "it's too far from home". It speaks in his own doubts.
   Each phase uses one old boss's move, so every chapter's skill matters.
 - **It cannot be killed, only answered.** The last phase is a question, not an attack:
   "So what do you actually want?" The player's answer ends the fight.

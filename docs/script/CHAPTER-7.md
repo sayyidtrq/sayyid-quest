@@ -2,7 +2,7 @@
 
 > Beat sheet (v0.2). Full dialogue after Sayyid approves the beats.
 > Depok then the UK: IELTS, the MSc application, the AI research dream. A dinner in the UK.
-> Aksara: level 7, **Puncak Aksara** (the peak). Final boss: **Naga Nanti**, the dragon of "later".
+> Aksara: level 7, **Puncak Aksara** (the peak). Final boss: **the Dragon of Doom and Despair**.
 
 ## Depok — leaving
 - **IELTS.** A short mini-game montage: listening (pick the word), speaking (hold the pace).
@@ -28,16 +28,17 @@
 - Every past level stitched into one climb: village, marsh, warehouse, tower, grey road, long road.
   Each zone is short and uses that chapter's skill once more.
 - Mirrors return to help: the Sage, the Oracle, the Quartermaster, the Tower Keeper, the squad.
-- At the peak: **NAGA NANTI.** A dragon made of every "nanti" Sayyid ever said.
-  NAGA NANTI: Not now. Later. When you're ready. When it's safe.
+- At the peak: **THE DRAGON OF DOOM AND DESPAIR.** Black scales made of error messages,
+  wings made of every rejection email. It speaks in Sayyid's own doubts.
+  DRAGON: Too far from home. Too late to start over. Not good enough.
 
 ### Final boss (4 phases + an answer)
 1. **Off-By-One tail** — hit the extra segment (ch1).
-2. **Unread storm** — read its envelopes, all the "later" messages (ch2).
+2. **Unread storm** — read its envelopes, every message he was afraid to open (ch2).
 3. **Fake health bar + copies** — Trace and Assert together (ch3 + ch4).
 4. **The Grind breath** — stop attacking, Rest, outlast it with Stamina (ch5 + ch6).
 5. **The answer.** No attack. The dragon lowers its head and asks:
-   NAGA NANTI: So what do you actually want?
+   DRAGON: So what do you actually want?
    > "RESEARCH — AI, here, now" / "BUILD — the app for small shops"
    > "SHIP — keep engineering" / "STILL DECIDING, AND THAT'S OKAY"
    Every answer ends the fight. The dragon shrinks into a small "?" that follows Sayyid.
