@@ -1,6 +1,6 @@
 // Generates placeholder pixel art from the "Sore di Depok" palette (docs/design/STYLE.md).
 // Pixel data comes from docs/design/style-preview.html. Run: npm run art
-// Writes PNGs (+ font.xml) to public/assets/. Maps live in public/maps/ and are edited in Tiled.
+// Writes the font to public/assets/ and new art/*.pxo projects (never overwrites one). Maps live in public/maps/ and are edited in Tiled.
 // ponytail: hand-coded placeholder art; a sheet with an art/<name>.pxo is drawn in Pixelorama instead.
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
@@ -94,7 +94,7 @@ function pxo(path, sheet, fw, fh, tags) {
     pxo_version: 8, size_x: fw, size_y: fh, color_mode: 5, fps: 7.5, frames, current_frame: 0, current_layer: 0,
     layers: [{ name: 'sprite', type: 0, visible: true, locked: false, blend_mode: 0, clipping_mask: false, opacity: 1,
       parent: -1, effects: [], new_cels_linked: false }],
-    tags: tags.map((name, r) => ({ name, color: 'ffffffff', from: r * cols + 1, to: r * cols + cols })),
+    tags: tags.map((name, t, { length }) => { const n = frames.length / length; return { name, color: 'ffffffff', from: t * n + 1, to: t * n + n }; }),
     palettes: [{ 'Sore di Depok': palette }], project_current_palette_name: 'Sore di Depok',
     export_profile: { current_tab: '1', orientation: '1', lines_count: String(cols) }, // SPRITESHEET, ROWS
   };
@@ -324,12 +324,12 @@ mkdirSync('public/assets', { recursive: true });
 // palette for Pixelorama (Palette > Import), so hand-drawn sprites stay on-palette
 writeFileSync('docs/design/sore-di-depok.gpl', 'GIMP Palette\nName: Sore di Depok\nColumns: 8\n#\n' +
   Object.entries(PAL).map(([k, hex]) => [1, 3, 5].map(i => String(parseInt(hex.slice(i, i + 2), 16)).padStart(3)).join(' ') + '\t' + NAMES[k]).join('\n') + '\n');
-npcs.png('public/assets/npcs.png');
 font.png('public/assets/font.png');
 writeFileSync('public/assets/font.xml', fontXml);
-// hero.png now comes from art/hero.pxo via `npm run sprites`
+// Sprite sheets live in art/*.pxo (Pixelorama); `npm run sprites` exports them to public/assets/.
+// Tags split the frames evenly: one tag per animation row, or one per sprite.
 pxo('art/hero.pxo', hero, 16, 24, ['down', 'up', 'left', 'right']);
-edith.png('public/assets/edith.png');
-tiles.png('public/assets/tiles.png');
-bottom.png('public/assets/bottom.png');
-
+pxo('art/npcs.pxo', npcs, 16, 24, ['mama', 'ibu-warung', 'teman', 'pak-dosen', 'bang-ojol']);
+pxo('art/edith.pxo', edith, 12, 13, ['idle', 'blink']);
+pxo('art/tiles.pxo', tiles, 128, 48, []); // one canvas: tiles are drawn side by side, not animated
+pxo('art/bottom.pxo', bottom, 256, 192, []);

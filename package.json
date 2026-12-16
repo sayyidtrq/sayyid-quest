@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "art": "node tools/art.mjs",
-    "sprites": "call \"%APPDATA%/Orama Interactive/Pixelorama/pixelorama.exe\" --headless --quit -- \"%CD%/art/hero.pxo\" --export --spritesheet --output \"%CD%/public/assets/hero.png\"",
+    "sprites": "for %f in (art\\*.pxo) do call \"%APPDATA%/Orama Interactive/Pixelorama/pixelorama.exe\" --headless --quit -- \"%CD%/%f\" --export --spritesheet --output \"%CD%/public/assets/%~nf.png\"",
     "test": "playwright test"
   },
   "dependencies": {
