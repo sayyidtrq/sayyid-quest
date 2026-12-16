@@ -2,6 +2,14 @@
 
 Answer in any order. Short answers are fine; voice notes welcome.
 
+## New (v0.2, two-world rewrite)
+A. **"Slack building"** in your notes: I read it as the office (ch2+). Did you mean something else?
+B. **The UK dinner** in ch7: what kind of dinner (welcome dinner, formal hall, with classmates)?
+C. **Combat feel:** fast and twitchy, or slow and readable (more like a cozy action RPG)?
+D. **Ch5 "The Grind"** can't be beaten by fighting, only by walking away. Too sad, or right?
+
+## From v0.1 (still open)
+
 1. **The feeling.** When a player finishes, what one feeling should stay with them?
    (e.g. "I can do this too", nostalgia for Depok, calm about the future)
 2. **Names, in writing.** Which real names may appear: family, [GIRLFRIEND], friends,
