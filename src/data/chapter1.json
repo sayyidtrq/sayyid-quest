@@ -1,0 +1,56 @@
+{
+  "names": {
+    "SAYYID": "Sayyid",
+    "EDITH": "Edith",
+    "MOTHER": "Mama",
+    "OJOL": "Bang Ojol",
+    "CLASSMATE": "Teman",
+    "LECTURER": "Pak Dosen",
+    "WARUNG_IBU": "Ibu Warung"
+  },
+  "intro": [
+    "SAYYID: Okay. Last test. If this works, I sleep.",
+    "EDITH: Boot complete. Hi. I'm Edith. You built me at 3 a.m.",
+    "EDITH: Your variable names say a lot about you, by the way.",
+    "SAYYID: ...It worked?",
+    "EDITH: Obviously. Also you have class in 40 minutes.",
+    "SAYYID: Waduh.",
+    "EDITH: Walk with the arrows, talk with Z. I'll tag along."
+  ],
+  "MOTHER": [
+    "MOTHER: Sayyid! Udah makan belum?",
+    { "choice": {
+      "Udah, Ma.": ["MOTHER: Bohong. Your plate is still clean. Bawa ini."],
+      "Belum...": ["MOTHER: Of course. Bawa ini. Jangan lupa minum."]
+    } },
+    "MOTHER: And who were you talking to all night?",
+    "SAYYID: My laptop, Ma.",
+    "MOTHER: ...Okay. Just come home before Maghrib.",
+    "EDITH: I like her. She'd be a great project manager."
+  ],
+  "OJOL": [
+    "OJOL: Mas, ke kampus? Five minutes, I know a shortcut.",
+    "SAYYID: Thanks, Bang. I'll take the bikun.",
+    "OJOL: Bikun again? Hemat banget. Respect."
+  ],
+  "CLASSMATE": [
+    "CLASSMATE: Sayyid! Did you finish the group assignment?",
+    "SAYYID: My part, yes. All of it, actually.",
+    "CLASSMATE: Legend. I owe you es teh. Again.",
+    "EDITH: That's 14 es teh you're owed. I'm keeping a ledger."
+  ],
+  "LECTURER": [
+    "LECTURER: Ah, Sayyid. Early for once.",
+    "LECTURER: The canteen menu board is acting strange today.",
+    "LECTURER: Prices keep shifting by one row. Odd, isn't it?",
+    "SAYYID: That sounds like an off-by-one bug.",
+    "LECTURER: Then go fix it. Consider it a practical exam.",
+    "EDITH: Unpaid labor. Classic campus experience."
+  ],
+  "WARUNG_IBU": [
+    "WARUNG_IBU: Nak, help Ibu. The board says nasi goreng is free.",
+    "WARUNG_IBU: And the es teh costs 25 ribu. Customers are fighting.",
+    "EDITH: Look. The board is flickering. Something lives in there.",
+    "EDITH: Not yet. We need a plan before we poke it."
+  ]
+}

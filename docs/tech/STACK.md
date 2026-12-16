@@ -41,8 +41,7 @@ Engine settings to lock in at M0:
 | App | Cost | Why | When |
 |---|---|---|---|
 | **Tiled** 1.11+ (mapeditor.org) | Free (donate if you want) | Draw maps; exports `.tmj` JSON that Phaser loads and AI can read/edit | **MVP** |
-| **Aseprite** (Steam/itch) | $19.99 one-time | Industry standard for sprites and animation; exports a sprite sheet and JSON that Phaser reads directly; needed for any Aseprite MCP | **MVP** (pick one) |
-| ↳ or **Pixelorama** | Free, open source | Good enough if you'd rather not pay; no MCP ecosystem | **MVP** (pick one) |
+| **Pixelorama** | Free, open source | **Chosen (2026-12-16)** for final sprites. Export PNG sprite sheets at the sizes in STYLE.md, drop them over `public/assets/*.png` | **MVP** |
 | Node 24, VS Code, git, gh | Already installed | — | — |
 | Playwright browsers | Free (`npx playwright install chromium`) | Smoke test | M0 |
 | **jsfxr** (sfxr.me) | Free, in the browser | Retro sound effects in 2 minutes, no install | Later |
@@ -131,7 +130,21 @@ sayyid-quest/
 3. Screenshot to `test-results/` for a human/AI to look at.
 Nothing else until something breaks twice.
 
-## 6. Publishing
+## 6. Web first, app later (decided 2026-12-16)
+
+Sayyid wants it to end up as an **app**. The Phaser code stays the same; only the wrapper changes:
+- **Desktop (Windows/Mac/Linux):** Tauri. Uses the OS WebView, so the installer is ~10 MB instead of Electron's ~100 MB. Also uploadable to itch.io as a download.
+- **Mobile (Android/iOS):** Capacitor wraps the same `dist/`. Needs on-screen D-pad/A button first (touch input milestone).
+- The web build stays: it's the fastest way to share a link and to test.
+- Not scaffolded yet: wrap after M3, when there is a game worth installing.
+
+## 7. Sound
+
+Generated with the ElevenLabs connector (music `eleven_music_v2_5`, SFX `eleven_text_to_sound_v3`), 4 takes each.
+Picked takes live in `public/assets/audio/`; all takes are kept locally in `public/assets/audio/takes/` (gitignored) so a
+different take is a file copy. SFX takes are ~0.5 s with tails, so `Dialogue.ts` plays only the first 70 ms of `blip`.
+
+## 8. Publishing
 
 **itch.io (manual, M3):**
 1. `npm run build` → `dist/` (with `base: './'`, or assets 404 on itch).

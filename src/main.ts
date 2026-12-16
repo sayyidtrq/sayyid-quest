@@ -21,5 +21,5 @@ const game = new Phaser.Game({
 addEventListener('resize', () => game.scale.setZoom(zoom()));
 
 // debug handle for the smoke test and for AI agents poking at the running game
-declare global { interface Window { __game: { game: Phaser.Game; isBooted: boolean; player?: { x: number; y: number } } } }
+declare global { interface Window { __game: { game: Phaser.Game; isBooted: boolean; talking?: boolean; player?: { x: number; y: number } } } }
 window.__game = { game, isBooted: false };

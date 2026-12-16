@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 4,
- "nextobjectid": 2,
+ "nextobjectid": 7,
  "tilesets": [
   {
    "firstgid": 1,
@@ -1611,6 +1611,101 @@
      "height": 0,
      "rotation": 0,
      "visible": true
+    },
+    {
+     "id": 2,
+     "name": "MOTHER",
+     "type": "npc",
+     "point": true,
+     "x": 216,
+     "y": 176,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "frame",
+       "type": "int",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "WARUNG_IBU",
+     "type": "npc",
+     "point": true,
+     "x": 392,
+     "y": 208,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "frame",
+       "type": "int",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "CLASSMATE",
+     "type": "npc",
+     "point": true,
+     "x": 120,
+     "y": 224,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "frame",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "LECTURER",
+     "type": "npc",
+     "point": true,
+     "x": 312,
+     "y": 112,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "frame",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "OJOL",
+     "type": "npc",
+     "point": true,
+     "x": 200,
+     "y": 288,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "frame",
+       "type": "int",
+       "value": 4
+      }
+     ]
     }
    ]
   }

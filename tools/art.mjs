@@ -1,9 +1,8 @@
 // Generates placeholder pixel art from the "Sore di Depok" palette (docs/design/STYLE.md).
 // Pixel data comes from docs/design/style-preview.html. Run: npm run art
-// Writes PNGs to public/assets/. Writes public/maps/depok.tmj only if it does not exist,
-// so maps edited in Tiled are never overwritten.
+// Writes PNGs (+ font.xml) to public/assets/. Maps live in public/maps/ and are edited in Tiled.
 // ponytail: hand-coded placeholder art; replace PNGs with Aseprite exports when real sprites exist.
-import { writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
 
 const PAL = {
@@ -227,49 +226,55 @@ text(bottom, 6, 4, 'SAYYID QUEST', 'K');
 text(bottom, 190, 4, 'DEPOK', 'c');
 panel(bottom, 16, 36, 224, 92, '0', 'K');
 bottom.rect(17, 124, 222, 3, 'e');
-text(bottom, 28, 48, 'Bab 0 - Jalan-jalan dulu', 'i');
+text(bottom, 28, 48, 'Bab 1 - Hello, World', 'i');
 text(bottom, 28, 66, 'Panah / WASD : jalan', 'a');
 text(bottom, 28, 80, 'Shift : lari', 'a');
-text(bottom, 28, 98, 'Dialog, quest, save: M1-M2', 'A');
+text(bottom, 28, 94, 'Z / Spasi : ngobrol', 'a');
 panel(bottom, 16, 150, 224, 28, '0', 'i');
-text(bottom, 28, 161, 'Edith: Coba jalan dulu, Sayyid.', 'C');
+text(bottom, 28, 161, 'Edith: Sapa orang-orang, gih.', 'C');
+
+// ---------- NPCs (16x24, facing down): palette swaps of the hero and the preview NPC ----------
+const NPC_HIJAB = [
+  '................', '.....000000.....', '....0mmmmmm0....', '...0mmmmmmmu0...', '...0mmmmmmmu0...',
+  '...0mmLLLLmu0...', '...0mLLLLLLu0...', '...0mL0LL0Lu0...', '...0mLLLLLLu0...', '...0mmLSSLmu0...',
+  '...0mmmmmmmu0...', '..0mmmmmmmmmu0..', '..0mmmmmmmmmu0..', '.0KmmmmmmmmuuK0.', '.0KKmmmmmmuuKK0.',
+  '.0KKKKKKKKKKKe0.', '.0LKKKKKKKKKeL0.', '..00iiiiiiii00..', '...0iyiiiyii0...', '...0iiiyiiiy0...',
+  '...0iyiiiyii0...', '...0iiiiiiii0...', '...0kkk00kkk0...', '....000..000....',
+];
+const swap = (rows, map) => rows.map(r => r.replace(/./g, c => map[c] ?? c));
+// frame order = NPC sprite index used in the map's npc objects (property "frame")
+const NPCS = [
+  swap(NPC_HIJAB, { m: 'u', u: 'i' }),                  // 0 MOTHER
+  swap(NPC_HIJAB, { m: 'o', u: 't', i: 'b', y: 'Y' }),  // 1 WARUNG_IBU
+  swap(HERO_DOWN, { B: 'r', o: 'Y', i: 'b' }),          // 2 CLASSMATE
+  swap(HERO_DOWN, { B: 'A', o: 'e', i: 'a', k: 'e' }),  // 3 LECTURER (grey hair, grey shirt)
+  swap(HERO_DOWN, { B: 'd', o: 'y', i: 'h', k: 'p' }),  // 4 OJOL (green jacket + helmet)
+];
+const npcs = new FB(16 * NPCS.length, 24);
+NPCS.forEach((s, n) => npcs.spr(s, n * 16, 0));
+
+// ---------- bitmap font for Phaser (BMFont XML), white glyphs so text can be tinted ----------
+const glyphs = Object.entries(GL);
+const font = new FB(16 * 8, Math.ceil(glyphs.length / 16) * 10);
+const chars = glyphs.map(([ch, rows], n) => {
+  const x = (n % 16) * 8, y = Math.floor(n / 16) * 10;
+  rows.forEach((row, r) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') font.put(x + i, y + r, 'W'); });
+  return `<char id="${ch.codePointAt(0)}" x="${x}" y="${y}" width="${rows[0].length}" height="${rows.length}" xoffset="0" yoffset="0" xadvance="${rows[0].length + 1}" page="0"/>`;
+});
+chars.push('<char id="32" x="0" y="0" width="0" height="0" xoffset="0" yoffset="0" xadvance="3" page="0"/>');
+const fontXml = `<?xml version="1.0"?>
+<font><info face="pixel5x7" size="8"/><common lineHeight="11" base="7" scaleW="${font.w}" scaleH="${font.h}" pages="1"/>
+<pages><page id="0" file="font.png"/></pages><chars count="${chars.length}">
+${chars.join('\n')}
+</chars></font>
+`;
 
 mkdirSync('public/assets', { recursive: true });
+npcs.png('public/assets/npcs.png');
+font.png('public/assets/font.png');
+writeFileSync('public/assets/font.xml', fontXml);
 hero.png('public/assets/hero.png');
 edith.png('public/assets/edith.png');
 tiles.png('public/assets/tiles.png');
 bottom.png('public/assets/bottom.png');
 
-// ---------- starter map (only when missing) ----------
-const MAP = 'public/maps/depok.tmj';
-if (!existsSync(MAP)) {
-  const W = 32, H = 24, ground = [], solid = new Array(W * H).fill(0);
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const path = y === 11 || y === 12 || x === 15 || x === 16;
-    const r = rnd();
-    ground.push(1 + (path ? T.PAVE : r < 0.08 ? T.GRASS[1] : r < 0.5 ? T.GRASS[0] : T.GRASS[2]));
-  }
-  const set = (x, y, t) => { solid[y * W + x] = t + 1; };
-  for (let x = 0; x < W; x++) { set(x, 0, T.HEDGE); set(x, H - 1, T.HEDGE); }
-  for (let y = 0; y < H; y++) { set(0, y, T.HEDGE); set(W - 1, y, T.HEDGE); }
-  const treeAt = (tx, ty) => T.TREE.forEach((t, n) => set(tx + (n % 3), ty + Math.floor(n / 3), t));
-  [[3, 3], [9, 4], [22, 3], [26, 7], [4, 16], [10, 18], [21, 16], [26, 18]].forEach(([x, y]) => treeAt(x, y));
-  [[14, 9], [17, 9], [14, 14], [17, 14]].forEach(([x, y]) => set(x, y, T.POT));
-  const layer = (id, name, data) => ({ id, name, type: 'tilelayer', width: W, height: H, x: 0, y: 0, opacity: 1, visible: true, data });
-  mkdirSync('public/maps', { recursive: true });
-  writeFileSync(MAP, JSON.stringify({
-    type: 'map', version: '1.10', tiledversion: '1.11.0', orientation: 'orthogonal', renderorder: 'right-down',
-    width: W, height: H, tilewidth: 16, tileheight: 16, infinite: false, compressionlevel: -1,
-    nextlayerid: 4, nextobjectid: 2,
-    tilesets: [{ firstgid: 1, name: 'tiles', image: '../assets/tiles.png', imagewidth: 128, imageheight: 48,
-      tilewidth: 16, tileheight: 16, columns: 8, tilecount: 24, margin: 0, spacing: 0 }],
-    layers: [
-      layer(1, 'ground', ground),
-      layer(2, 'solid', solid),
-      { id: 3, name: 'objects', type: 'objectgroup', draworder: 'topdown', opacity: 1, visible: true, x: 0, y: 0,
-        objects: [{ id: 1, name: 'spawn', type: '', point: true, x: 16 * 16, y: 12 * 16, width: 0, height: 0, rotation: 0, visible: true }] },
-    ],
-  }, null, 1));
-  console.log('wrote', MAP);
-}
